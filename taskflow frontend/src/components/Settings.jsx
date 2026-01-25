@@ -1,8 +1,8 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom'; 
+import { useNavigate } from 'react-router-dom';
 import './Settings.css';
 
-const API_BASE_URL = 'http://localhost:8000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 function Settings() {
   const [userData, setUserData] = useState({ username: '', email: '' });
@@ -15,7 +15,7 @@ function Settings() {
   const [message, setMessage] = useState({ type: '', text: '' });
   const [connectionStatus, setConnectionStatus] = useState('disconnected');
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
-  const navigate = useNavigate(); 
+  const navigate = useNavigate();
 
   useEffect(() => {
     initializeTheme();
@@ -38,7 +38,7 @@ function Settings() {
 
     const permission = Notification.permission;
     setNotificationPermission(permission);
-    
+
     if (permission === 'default') {
       const newPermission = await Notification.requestPermission();
       setNotificationPermission(newPermission);
@@ -62,17 +62,17 @@ function Settings() {
 
   const loadProfile = async () => {
     const token = localStorage.getItem('token');
-    
+
     if (!token) {
       console.log('No auth token found');
       showMessage('error', 'Please log in to access settings');
       setTimeout(() => window.location.href = '/', 2000);
       return;
     }
-    
+
     setLoading(true);
     console.log('🔄 Loading user profile...');
-    
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/me`, {
         method: 'GET',
@@ -82,9 +82,9 @@ function Settings() {
           'Accept': 'application/json'
         }
       });
-      
+
       console.log('📡 Profile response status:', response.status);
-      
+
       if (!response.ok) {
         if (response.status === 401) {
           localStorage.removeItem('token');
@@ -94,27 +94,27 @@ function Settings() {
         }
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
-      
+
       const user = await response.json();
       console.log('✅ User profile loaded:', user);
-      
+
       setUserData({
         username: user.username || '',
         email: user.email || ''
       });
       setBrowserNotifications(user.browser_notifications !== false);
       setLoading(false);
-      
+
       showMessage('success', `Profile loaded successfully!`);
-      
+
     } catch (error) {
       console.error('❌ Error loading profile:', error);
       setLoading(false);
-      
+
       // Fallback to localStorage
       const fallbackUsername = localStorage.getItem('username') || '';
       const fallbackEmail = localStorage.getItem('email') || '';
-      
+
       if (fallbackUsername && fallbackEmail) {
         console.log('📦 Using fallback data from localStorage');
         setUserData({
@@ -134,14 +134,14 @@ function Settings() {
       showMessage('error', 'Please log in first');
       return;
     }
-    
+
     if (!userData.username.trim() || !userData.email.trim()) {
       showMessage('error', 'Please fill in both username and email');
       return;
     }
-    
+
     setSaving(true);
-    
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/me`, {
         method: 'PUT',
@@ -153,16 +153,16 @@ function Settings() {
           browser_notifications: browserNotifications
         })
       });
-      
+
       if (!response.ok) {
         throw new Error(`Failed to save: ${response.statusText}`);
       }
-      
+
       const updatedUser = await response.json();
       console.log('✅ Profile updated:', updatedUser);
-      
+
       showMessage('success', 'Profile updated successfully!');
-      
+
     } catch (error) {
       console.error('Error saving profile:', error);
       showMessage('error', `Failed to update profile: ${error.message}`);
@@ -177,9 +177,9 @@ function Settings() {
       showMessage('error', 'Please log in first');
       return;
     }
-    
+
     setSaving(true);
-    
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/me`, {
         method: 'PUT',
@@ -191,13 +191,13 @@ function Settings() {
           browser_notifications: browserNotifications
         })
       });
-      
+
       if (!response.ok) {
         throw new Error(`Failed to save: ${response.statusText}`);
       }
-      
+
       showMessage('success', 'All settings saved successfully!');
-      
+
     } catch (error) {
       console.error('Error saving settings:', error);
       showMessage('error', `Failed to save settings: ${error.message}`);
@@ -212,7 +212,7 @@ function Settings() {
         showMessage('error', 'Please enable browser notifications first');
         return;
       }
-      
+
       if (notificationPermission !== 'granted') {
         const permission = await Notification.requestPermission();
         setNotificationPermission(permission);
@@ -221,18 +221,18 @@ function Settings() {
           return;
         }
       }
-      
+
       const notification = new Notification('TaskFlow Test Notification', {
         body: 'Browser notifications are working correctly!',
         icon: '/favicon.ico',
         tag: 'test-notification',
         requireInteraction: false
       });
-      
+
       setTimeout(() => notification.close(), 5000);
-      
+
       showMessage('success', 'Test notification sent! Check your browser notifications.');
-      
+
     } catch (error) {
       console.error('Error testing notifications:', error);
       showMessage('error', `Failed to test notifications: ${error.message}`);
@@ -241,7 +241,7 @@ function Settings() {
 
   const handleNotificationChange = async (checked) => {
     setBrowserNotifications(checked);
-    
+
     if (checked && notificationPermission !== 'granted') {
       const permission = await Notification.requestPermission();
       setNotificationPermission(permission);
@@ -250,7 +250,7 @@ function Settings() {
         return;
       }
     }
-    
+
     const token = localStorage.getItem('token');
     if (token) {
       try {
@@ -275,11 +275,11 @@ function Settings() {
       showMessage('error', 'Please log in first');
       return;
     }
-    
+
     if (!confirm('⚠️ ARE YOU ABSOLUTELY SURE? ⚠️\n\nThis will permanently delete your account and all data!')) {
       return;
     }
-    
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/me/delete-account`, {
         method: 'DELETE',
@@ -288,18 +288,18 @@ function Settings() {
           'Content-Type': 'application/json'
         }
       });
-      
+
       if (!response.ok) {
         throw new Error(`Failed to delete account: ${response.statusText}`);
       }
-      
+
       localStorage.clear();
       showMessage('success', 'Account deleted successfully. Redirecting...');
-      
+
       setTimeout(() => {
         window.location.href = '/';
       }, 3000);
-      
+
     } catch (error) {
       console.error('Account deletion error:', error);
       showMessage('error', `Failed to delete account: ${error.message}`);
@@ -342,21 +342,21 @@ function Settings() {
               <span>TaskFlow</span>
             </div>
           </div>
-          
+
           <nav className="nav-menu">
-    <button className="nav-item active" onClick={() => navigate('/dashboard')}>
-      <span className="nav-icon"><i className="fas fa-home"></i></span>
-      <span>Dashboard</span>
-    </button>
-    <button className="nav-item" onClick={() => navigate('/tasks')}>
-      <span className="nav-icon"><i className="fas fa-tasks"></i></span>
-      <span>Tasks</span>
-    </button>
-    <button className="nav-item" onClick={() => navigate('/settings')}>
-      <span className="nav-icon"><i className="fas fa-cog"></i></span>
-      <span>Settings</span>
-    </button>
-  </nav>
+            <button className="nav-item active" onClick={() => navigate('/dashboard')}>
+              <span className="nav-icon"><i className="fas fa-home"></i></span>
+              <span>Dashboard</span>
+            </button>
+            <button className="nav-item" onClick={() => navigate('/tasks')}>
+              <span className="nav-icon"><i className="fas fa-tasks"></i></span>
+              <span>Tasks</span>
+            </button>
+            <button className="nav-item" onClick={() => navigate('/settings')}>
+              <span className="nav-icon"><i className="fas fa-cog"></i></span>
+              <span>Settings</span>
+            </button>
+          </nav>
 
           <div className="theme-toggle">
             <button className="nav-item" onClick={toggleTheme}>
@@ -364,7 +364,7 @@ function Settings() {
               <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
             </button>
           </div>
-          
+
           <div className="logout">
             <button className="nav-item" onClick={handleLogout}>
               <span className="nav-icon">🚪</span>
@@ -374,7 +374,7 @@ function Settings() {
         </aside>
 
         {/* Overlay */}
-        <div 
+        <div
           className={`overlay ${showSidebar ? 'active' : ''}`}
           onClick={() => setShowSidebar(false)}
         ></div>
@@ -386,7 +386,7 @@ function Settings() {
               <h1 className="header-title">Settings</h1>
               <p className="header-subtitle">Manage your preferences and account settings</p>
             </div>
-            <button 
+            <button
               className={`hamburger ${showSidebar ? 'active' : ''}`}
               onClick={() => setShowSidebar(!showSidebar)}
             >
@@ -399,7 +399,7 @@ function Settings() {
           <div className="page-content active">
             <div className="dashboard-content">
               <h2 className="section-title">Account & Preferences</h2>
-              
+
               {/* Status Messages */}
               {message.type && (
                 <div className={`status-message ${message.type}`} style={{ display: 'flex' }}>
@@ -407,7 +407,7 @@ function Settings() {
                   <span>{message.text}</span>
                 </div>
               )}
-              
+
               {/* Profile Settings */}
               <div className="settings-section">
                 <h3>
@@ -415,12 +415,12 @@ function Settings() {
                   Profile Information
                 </h3>
                 <p>Your account details are displayed below.</p>
-                
+
                 <div className="profile-info">
                   <div className="form-group">
                     <label className="form-label">Username</label>
-                    <input 
-                      type="text" 
+                    <input
+                      type="text"
                       className={`form-input ${loading ? 'loading' : ''}`}
                       value={userData.username}
                       onChange={(e) => setUserData({ ...userData, username: e.target.value })}
@@ -431,8 +431,8 @@ function Settings() {
                   </div>
                   <div className="form-group">
                     <label className="form-label">Email Address</label>
-                    <input 
-                      type="email" 
+                    <input
+                      type="email"
                       className={`form-input ${loading ? 'loading' : ''}`}
                       value={userData.email}
                       onChange={(e) => setUserData({ ...userData, email: e.target.value })}
@@ -442,10 +442,10 @@ function Settings() {
                     />
                   </div>
                 </div>
-                
+
                 <div className="action-buttons">
-                  <button 
-                    className="btn btn-primary" 
+                  <button
+                    className="btn btn-primary"
                     onClick={saveProfile}
                     disabled={loading || saving}
                   >
@@ -462,15 +462,15 @@ function Settings() {
                   Browser Notifications
                 </h3>
                 <p>Control when and how you receive browser notifications for your tasks.</p>
-                
+
                 <div className="toggle-option">
                   <div className="toggle-info">
                     <div className="toggle-title">Enable Browser Notifications</div>
                     <div className="toggle-description">Receive browser notifications for task reminders and updates</div>
                   </div>
                   <label className="toggle-switch">
-                    <input 
-                      type="checkbox" 
+                    <input
+                      type="checkbox"
                       checked={browserNotifications}
                       onChange={(e) => handleNotificationChange(e.target.checked)}
                     />
@@ -486,18 +486,18 @@ function Settings() {
                   Actions
                 </h3>
                 <p>Save your settings and test notifications.</p>
-                
+
                 <div className="action-buttons">
-                  <button 
-                    className="btn btn-success" 
+                  <button
+                    className="btn btn-success"
                     onClick={saveAllSettings}
                     disabled={loading || saving}
                   >
                     <i className="fas fa-save"></i>
                     <span>{loading ? 'Loading...' : saving ? 'Saving...' : 'Save All Settings'}</span>
                   </button>
-                  <button 
-                    className="btn btn-primary" 
+                  <button
+                    className="btn btn-primary"
                     onClick={testNotifications}
                     disabled={loading}
                   >
@@ -513,7 +513,7 @@ function Settings() {
                   <i className="fas fa-exclamation-triangle warning-icon"></i>
                   <h3>Delete Account</h3>
                 </div>
-                
+
                 <div className="warning-content">
                   <p><strong>This action is permanent and cannot be undone.</strong> Deleting your account will:</p>
                   <ul className="warning-list">
@@ -523,19 +523,19 @@ function Settings() {
                     <li>Prevent you from accessing your account again</li>
                   </ul>
                 </div>
-                
+
                 <p>To confirm account deletion, type <strong>DELETE MY ACCOUNT</strong> in the box below:</p>
-                
-                <input 
-                  type="text" 
+
+                <input
+                  type="text"
                   className="confirmation-input"
                   value={deleteConfirmation}
                   onChange={(e) => setDeleteConfirmation(e.target.value)}
                   placeholder="Type DELETE MY ACCOUNT to confirm"
                 />
-                
+
                 <div className="action-buttons">
-                  <button 
+                  <button
                     className="btn btn-danger"
                     onClick={handleDeleteAccount}
                     disabled={deleteConfirmation.trim() !== 'DELETE MY ACCOUNT'}
@@ -544,15 +544,15 @@ function Settings() {
                     <span>Permanently Delete My Account</span>
                   </button>
                 </div>
-                
+
                 <div className="delete-explanation">
-                  <p><strong>Note:</strong> Account deletion is immediate. We do not retain any of your data after deletion. 
-                  If you change your mind, you'll need to create a new account.</p>
+                  <p><strong>Note:</strong> Account deletion is immediate. We do not retain any of your data after deletion.
+                    If you change your mind, you'll need to create a new account.</p>
                 </div>
               </div>
             </div>
           </div>
-          
+
           {/* Footer */}
           <footer className="footer">
             <div className="footer-bottom">

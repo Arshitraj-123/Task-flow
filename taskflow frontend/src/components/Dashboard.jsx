@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Dashboard.css';
 
-const API_BASE_URL = 'http://localhost:8000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 function Dashboard() {
   const [tasks, setTasks] = useState([]);
   const [currentFilter, setCurrentFilter] = useState('all');
@@ -31,27 +31,27 @@ function Dashboard() {
 
   const loadUserProfile = async () => {
     const token = localStorage.getItem('token');
-    
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/me`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
+
       let username = 'User';
       let email = 'user@example.com';
-      
+
       if (response.ok) {
         const userData = await response.json();
         username = userData.username || 'User';
         email = userData.email || 'user@example.com';
-        
+
         localStorage.setItem('username', username);
         localStorage.setItem('email', email);
       } else {
         username = localStorage.getItem('username') || 'User';
         email = localStorage.getItem('email') || 'user@example.com';
       }
-      
+
       let initials = 'US';
       if (username && username.trim().length > 0) {
         initials = username
@@ -62,12 +62,12 @@ function Dashboard() {
           .join('')
           .substring(0, 2);
       }
-      
+
       if (initials.length === 1) initials = initials + initials;
       if (initials.length === 0) initials = 'US';
-      
+
       setUserData({ username, email, initials });
-      
+
     } catch (error) {
       console.error('Error loading user profile:', error);
     }
@@ -75,18 +75,18 @@ function Dashboard() {
 
   const loadTasks = async () => {
     const token = localStorage.getItem('token');
-    
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/tasks`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
+
       if (response.status === 401) {
         localStorage.removeItem('token');
         window.location.href = '/';
         return;
       }
-      
+
       if (response.ok) {
         const tasksData = await response.json();
         setTasks(tasksData);
@@ -101,7 +101,7 @@ function Dashboard() {
     const completed = tasks.filter(t => t.completed).length;
     const pending = total - completed;
     const inProgress = 0;
-    
+
     setStats({ total, completed, pending, inProgress });
   };
 
@@ -109,7 +109,7 @@ function Dashboard() {
     const token = localStorage.getItem('token');
     const task = tasks.find(t => t.id === taskId);
     if (!task) return;
-    
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`, {
         method: 'PUT',
@@ -122,7 +122,7 @@ function Dashboard() {
           status: !task.completed ? 'completed' : 'pending'
         })
       });
-      
+
       if (response.ok) {
         loadTasks();
       }
@@ -134,15 +134,15 @@ function Dashboard() {
   const deleteTask = async (taskId) => {
     const token = localStorage.getItem('token');
     const task = tasks.find(t => t.id === taskId);
-    
+
     if (!confirm(`Are you sure you want to delete "${task?.title}"?`)) return;
-    
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
+
       if (response.ok) {
         showNotification('Task deleted successfully!', 'success');
         loadTasks();
@@ -183,23 +183,23 @@ function Dashboard() {
       '- Cannot be undone!\n\n' +
       'Click OK to continue...'
     );
-    
+
     if (!confirmation) return;
-    
+
     const userInput = prompt('Please type "DELETE" to confirm account deletion:');
     if (userInput !== 'DELETE') {
       showNotification('Account deletion canceled', 'info');
       return;
     }
-    
+
     const token = localStorage.getItem('token');
-    
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/me/delete-account`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
+
       if (response.ok) {
         localStorage.clear();
         showNotification('Account deleted successfully. Redirecting...', 'success');
@@ -261,21 +261,21 @@ function Dashboard() {
               <span>TaskFlow</span>
             </div>
           </div>
-          
+
           <nav className="nav-menu">
-    <button className="nav-item active" onClick={() => navigate('/dashboard')}>
-      <span className="nav-icon"><i className="fas fa-home"></i></span>
-      <span>Dashboard</span>
-    </button>
-    <button className="nav-item" onClick={() => navigate('/tasks')}>
-      <span className="nav-icon"><i className="fas fa-tasks"></i></span>
-      <span>Tasks</span>
-    </button>
-    <button className="nav-item" onClick={() => navigate('/settings')}>
-      <span className="nav-icon"><i className="fas fa-cog"></i></span>
-      <span>Settings</span>
-    </button>
-  </nav>
+            <button className="nav-item active" onClick={() => navigate('/dashboard')}>
+              <span className="nav-icon"><i className="fas fa-home"></i></span>
+              <span>Dashboard</span>
+            </button>
+            <button className="nav-item" onClick={() => navigate('/tasks')}>
+              <span className="nav-icon"><i className="fas fa-tasks"></i></span>
+              <span>Tasks</span>
+            </button>
+            <button className="nav-item" onClick={() => navigate('/settings')}>
+              <span className="nav-icon"><i className="fas fa-cog"></i></span>
+              <span>Settings</span>
+            </button>
+          </nav>
 
           <div className="theme-toggle">
             <button className="nav-item" onClick={toggleTheme}>
@@ -283,7 +283,7 @@ function Dashboard() {
               <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
             </button>
           </div>
-          
+
           <div className="logout">
             <button className="nav-item" onClick={handleLogout}>
               <span className="nav-icon">🚪</span>
@@ -293,7 +293,7 @@ function Dashboard() {
         </aside>
 
         {/* Overlay */}
-        <div 
+        <div
           className={`overlay ${showSidebar ? 'active' : ''}`}
           onClick={() => setShowSidebar(false)}
         ></div>
@@ -306,16 +306,16 @@ function Dashboard() {
               <p className="header-subtitle">Welcome to your productivity hub</p>
               <h2 id="welcomeUser">Welcome back, {userData.username}!</h2>
             </div>
-            
+
             {/* User Profile */}
             <div className="user-profile">
-              <div 
+              <div
                 className="user-avatar"
                 onClick={() => setShowProfileDropdown(!showProfileDropdown)}
               >
                 {userData.initials}
               </div>
-              
+
               <div className={`profile-dropdown ${showProfileDropdown ? 'show' : ''}`}>
                 <div className="profile-dropdown-header">
                   <div className="profile-dropdown-avatar">{userData.initials}</div>
@@ -331,14 +331,14 @@ function Dashboard() {
                     <i className="fas fa-cog"></i>
                     <span>Settings</span>
                   </a>
-                  
+
                   <div style={{ borderTop: '1px solid var(--border-color)', margin: '8px 0' }}></div>
-                  
+
                   <button className="profile-dropdown-item danger" onClick={handleDeleteAccount}>
                     <i className="fas fa-trash-alt"></i>
                     <span>Delete Account</span>
                   </button>
-                  
+
                   <button className="profile-dropdown-item" onClick={handleLogout}>
                     <i className="fas fa-sign-out-alt"></i>
                     <span>Logout</span>
@@ -346,8 +346,8 @@ function Dashboard() {
                 </div>
               </div>
             </div>
-            
-            <button 
+
+            <button
               className={`hamburger ${showSidebar ? 'active' : ''}`}
               onClick={() => setShowSidebar(!showSidebar)}
             >
@@ -361,7 +361,7 @@ function Dashboard() {
           <div className="page-content active">
             <div className="dashboard-content">
               <h2 className="section-title">Your Tasks Overview</h2>
-              
+
               {/* Stats Cards */}
               <div className="stats-grid">
                 <div className="stat-card total">
@@ -417,7 +417,7 @@ function Dashboard() {
                         fill="none"
                         strokeDasharray={`${chartData.pendingStroke} ${chartData.circumference}`}
                         strokeLinecap="round"
-                        style={{ 
+                        style={{
                           transform: `rotate(${chartData.completedPercent * 360}deg)`,
                           transformOrigin: '100px 100px'
                         }}
@@ -428,7 +428,7 @@ function Dashboard() {
                       <div className="donut-label">Total Tasks</div>
                     </div>
                   </div>
-                  
+
                   <div className="chart-legend">
                     <div className="legend-item">
                       <div className="legend-color" style={{ background: '#27ae60' }}></div>
@@ -438,7 +438,7 @@ function Dashboard() {
                       </div>
                       <div className="legend-percentage">{Math.round(chartData.completedPercent * 100)}%</div>
                     </div>
-                    
+
                     <div className="legend-item">
                       <div className="legend-color" style={{ background: '#f39c12' }}></div>
                       <div className="legend-info">
@@ -447,7 +447,7 @@ function Dashboard() {
                       </div>
                       <div className="legend-percentage">{Math.round(chartData.pendingPercent * 100)}%</div>
                     </div>
-                    
+
                     <div className="legend-item">
                       <div className="legend-color" style={{ background: '#3498db' }}></div>
                       <div className="legend-info">
@@ -463,49 +463,49 @@ function Dashboard() {
               {/* Task List */}
               <div className="task-list-section">
                 <div className="filter-tabs">
-                  <button 
+                  <button
                     className={`filter-tab ${currentFilter === 'all' ? 'active' : ''}`}
                     onClick={() => setCurrentFilter('all')}
                   >
                     All Tasks
                   </button>
-                  <button 
+                  <button
                     className={`filter-tab ${currentFilter === 'active' ? 'active' : ''}`}
                     onClick={() => setCurrentFilter('active')}
                   >
                     Active
                   </button>
-                  <button 
+                  <button
                     className={`filter-tab ${currentFilter === 'completed' ? 'active' : ''}`}
                     onClick={() => setCurrentFilter('completed')}
                   >
                     Completed
                   </button>
                 </div>
-                
+
                 <div className="task-list">
                   {filteredTasks.length === 0 ? (
                     <div className="empty-state">
                       <div className="empty-icon">📝</div>
                       <div className="empty-text">No {currentFilter === 'all' ? '' : currentFilter} tasks found</div>
                       <div className="empty-subtext">
-                        {currentFilter === 'all' 
-                          ? 'Add your first task to get started!' 
+                        {currentFilter === 'all'
+                          ? 'Add your first task to get started!'
                           : 'Try a different filter or add new tasks.'}
                       </div>
                     </div>
                   ) : (
                     filteredTasks.map(task => (
-                      <div 
+                      <div
                         key={task.id}
                         className={`task-item ${task.completed ? 'completed' : ''}`}
                       >
-                        <div 
+                        <div
                           className={`task-checkbox ${task.completed ? 'checked' : ''}`}
                           onClick={() => toggleTask(task.id)}
                         ></div>
                         <div className="task-content">
-                          <span 
+                          <span
                             className="task-text"
                             onClick={() => toggleTask(task.id)}
                           >
@@ -515,7 +515,7 @@ function Dashboard() {
                             <div className="task-description">{task.description}</div>
                           )}
                         </div>
-                        <button 
+                        <button
                           className="delete-btn"
                           onClick={() => deleteTask(task.id)}
                           title="Delete task"
@@ -529,7 +529,7 @@ function Dashboard() {
               </div>
             </div>
           </div>
-          
+
           {/* Footer */}
           <footer className="footer">
             <div className="footer-bottom">

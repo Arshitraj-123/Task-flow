@@ -1,23 +1,23 @@
 import { useState, useEffect } from 'react';
 import './Login.css';
 
-const API_BASE_URL = 'http://localhost:8000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 
 function Login() {
   const [currentForm, setCurrentForm] = useState('login');
   const [showPassword, setShowPassword] = useState(false);
   const [connectionStatus, setConnectionStatus] = useState('checking');
-  
+
   const [loginData, setLoginData] = useState({ email: '', password: '' });
   const [registerData, setRegisterData] = useState({ username: '', email: '', password: '' });
   const [forgotEmail, setForgotEmail] = useState('');
-  
+
   // New state for password reset
   const [resetToken, setResetToken] = useState('');
   const [resetEmail, setResetEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  
+
   const [loading, setLoading] = useState(false);
   const [notification, setNotification] = useState(null);
 
@@ -28,10 +28,10 @@ function Login() {
 
     const testConnection = async () => {
       if (!mounted) return;
-      
+
       try {
         console.log('🔍 Testing backend connection...');
-        
+
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 3000);
 
@@ -42,7 +42,7 @@ function Login() {
             'Accept': 'application/json',
           }
         });
-        
+
         clearTimeout(timeoutId);
 
         if (response.ok) {
@@ -61,7 +61,7 @@ function Login() {
 
     // Initial test
     testConnection();
-    
+
     // Check every 10 seconds (not too frequent)
     checkInterval = setInterval(testConnection, 10000);
 
@@ -78,9 +78,9 @@ function Login() {
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    
+
     console.log('🔐 Login attempt started');
-    
+
     // Check connection first
     if (connectionStatus !== 'connected') {
       showNotification('⚠️ Server is not connected. Please wait...', 'error');
@@ -106,7 +106,7 @@ function Login() {
     try {
       const response = await fetch(`${API_BASE_URL}/api/auth/login`, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json'
         },
@@ -114,7 +114,7 @@ function Login() {
       });
 
       console.log('📡 Login response status:', response.status);
-      
+
       let data;
       try {
         data = await response.json();
@@ -143,13 +143,13 @@ function Login() {
       localStorage.setItem('token', data.access_token);
       localStorage.setItem('username', data.username);
       localStorage.setItem('email', data.email);
-      
+
       console.log('✅ Login successful!');
       console.log('✅ Token stored:', localStorage.getItem('token') ? 'Yes' : 'No');
       console.log('✅ Username:', localStorage.getItem('username'));
-      
+
       showNotification(`Welcome back, ${data.username}!`, 'success');
-      
+
       // Redirect after short delay
       console.log('🔄 Redirecting to dashboard in 1 second...');
       setTimeout(() => {
@@ -167,12 +167,12 @@ function Login() {
 
   const handleRegister = async (e) => {
     e.preventDefault();
-    
+
     if (connectionStatus !== 'connected') {
       showNotification('⚠️ Server is not connected. Please wait...', 'error');
       return;
     }
-    
+
     const { username, email, password } = registerData;
 
     if (!username || !email || !password) {
@@ -202,7 +202,7 @@ function Login() {
     try {
       const response = await fetch(`${API_BASE_URL}/api/auth/register`, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json'
         },
@@ -219,12 +219,12 @@ function Login() {
       console.log('✅ Registration successful');
       showNotification('🎉 Registration successful! You can now log in.', 'success');
       setRegisterData({ username: '', email: '', password: '' });
-      
+
       setTimeout(() => {
         setCurrentForm('login');
         setLoginData(prev => ({ ...prev, email }));
       }, 1500);
-      
+
     } catch (error) {
       console.error('Registration error:', error);
       showNotification(`Network error: ${error.message}`, 'error');
@@ -235,7 +235,7 @@ function Login() {
 
   const handleForgotPassword = async (e) => {
     e.preventDefault();
-    
+
     if (!forgotEmail) {
       showNotification('Please enter your registered email.', 'error');
       return;
@@ -253,7 +253,7 @@ function Login() {
     try {
       const response = await fetch(`${API_BASE_URL}/api/auth/forgot-password`, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json'
         },
@@ -281,7 +281,7 @@ function Login() {
         showNotification('Password reset instructions will be sent if the email is registered.', 'info');
         setTimeout(() => setCurrentForm('login'), 2000);
       }
-      
+
     } catch (error) {
       console.error('❌ Forgot password error:', error);
       showNotification(`Network error: ${error.message}`, 'error');
@@ -315,13 +315,13 @@ function Login() {
     try {
       const response = await fetch(`${API_BASE_URL}/api/auth/reset-password`, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
           'Accept': 'application/json'
         },
-        body: JSON.stringify({ 
+        body: JSON.stringify({
           token: resetToken,
-          newPassword: newPassword 
+          newPassword: newPassword
         }),
       });
 
@@ -336,20 +336,20 @@ function Login() {
       // ✅ Password reset successful!
       console.log('✅ Password reset successful!');
       showNotification('🎉 Password reset successful! You can now log in.', 'success');
-      
+
       // Clear form data
       setResetToken('');
       setResetEmail('');
       setNewPassword('');
       setConfirmPassword('');
       setForgotEmail('');
-      
+
       // Redirect to login with the email pre-filled
       setTimeout(() => {
         setCurrentForm('login');
         setLoginData(prev => ({ ...prev, email: resetEmail }));
       }, 2000);
-      
+
     } catch (error) {
       console.error('❌ Reset password error:', error);
       showNotification(`Network error: ${error.message}`, 'error');
@@ -428,9 +428,9 @@ function Login() {
                 </div>
 
                 <div className="button-group">
-                  <button 
-                    type="submit" 
-                    className="login-btn" 
+                  <button
+                    type="submit"
+                    className="login-btn"
                     disabled={loading || connectionStatus !== 'connected'}
                   >
                     {loading ? 'Logging in...' : 'LOGIN'}
@@ -486,9 +486,9 @@ function Login() {
                 </div>
 
                 <div className="button-group">
-                  <button 
-                    type="submit" 
-                    className="login-btn" 
+                  <button
+                    type="submit"
+                    className="login-btn"
                     disabled={loading || connectionStatus !== 'connected'}
                   >
                     {loading ? 'Registering...' : 'REGISTER'}
@@ -519,9 +519,9 @@ function Login() {
                 </div>
 
                 <div className="button-group">
-                  <button 
-                    type="submit" 
-                    className="login-btn" 
+                  <button
+                    type="submit"
+                    className="login-btn"
                     disabled={loading || connectionStatus !== 'connected'}
                   >
                     {loading ? 'Checking...' : 'Check Email'}
@@ -586,9 +586,9 @@ function Login() {
                 </div>
 
                 <div className="button-group">
-                  <button 
-                    type="submit" 
-                    className="login-btn" 
+                  <button
+                    type="submit"
+                    className="login-btn"
                     disabled={loading || connectionStatus !== 'connected'}
                   >
                     {loading ? 'Resetting...' : 'Reset Password'}
@@ -596,8 +596,8 @@ function Login() {
                 </div>
 
                 <div className="back-to-login-link">
-                  <a href="#" onClick={(e) => { 
-                    e.preventDefault(); 
+                  <a href="#" onClick={(e) => {
+                    e.preventDefault();
                     setCurrentForm('login');
                     setResetToken('');
                     setResetEmail('');

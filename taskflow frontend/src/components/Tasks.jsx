@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Tasks.css';
 
-const API_BASE_URL = 'http://localhost:8000';
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
 function Tasks() {
   const navigate = useNavigate();
   const [tasks, setTasks] = useState([]);
@@ -37,7 +37,7 @@ function Tasks() {
     if ('Notification' in window) {
       const permission = Notification.permission;
       setNotificationSettings(prev => ({ ...prev, permission }));
-      
+
       if (permission === 'default') {
         const newPermission = await Notification.requestPermission();
         setNotificationSettings(prev => ({ ...prev, permission: newPermission }));
@@ -47,12 +47,12 @@ function Tasks() {
 
   const loadUserSettings = async () => {
     const token = localStorage.getItem('token');
-    
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/me`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
+
       if (response.ok) {
         const user = await response.json();
         setNotificationSettings(prev => ({
@@ -67,18 +67,18 @@ function Tasks() {
 
   const loadTasks = async () => {
     const token = localStorage.getItem('token');
-    
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/tasks`, {
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
+
       if (response.status === 401) {
         localStorage.removeItem('token');
         window.location.href = '/';
         return;
       }
-      
+
       if (response.ok) {
         const tasksData = await response.json();
         setTasks(tasksData);
@@ -90,7 +90,7 @@ function Tasks() {
 
   const handleCreateTask = async (e) => {
     e.preventDefault();
-    
+
     const formData = new FormData(e.target);
     const taskData = {
       title: formData.get('title'),
@@ -106,7 +106,7 @@ function Tasks() {
     }
 
     const token = localStorage.getItem('token');
-    
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/tasks`, {
         method: 'POST',
@@ -116,13 +116,13 @@ function Tasks() {
         },
         body: JSON.stringify(taskData)
       });
-      
+
       if (response.ok) {
         const newTask = await response.json();
         setTasks([...tasks, newTask]);
         showNotification('Task created successfully!', 'success');
         e.target.reset();
-        
+
         const dueDateInput = e.target.querySelector('#taskDueDate');
         if (dueDateInput) {
           dueDateInput.value = new Date().toISOString().split('T')[0];
@@ -140,9 +140,9 @@ function Tasks() {
     const token = localStorage.getItem('token');
     const task = tasks.find(t => t.id === taskId);
     if (!task) return;
-    
+
     const newStatus = task.status === 'completed' ? 'pending' : 'completed';
-    
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`, {
         method: 'PUT',
@@ -152,7 +152,7 @@ function Tasks() {
         },
         body: JSON.stringify({ status: newStatus })
       });
-      
+
       if (response.ok) {
         loadTasks();
         if (newStatus === 'completed') {
@@ -166,15 +166,15 @@ function Tasks() {
 
   const deleteTask = async (taskId) => {
     if (!confirm('Are you sure you want to delete this task?')) return;
-    
+
     const token = localStorage.getItem('token');
-    
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/tasks/${taskId}`, {
         method: 'DELETE',
         headers: { 'Authorization': `Bearer ${token}` }
       });
-      
+
       if (response.ok) {
         setTasks(tasks.filter(t => t.id !== taskId));
         showNotification('Task deleted successfully!', 'success');
@@ -189,7 +189,7 @@ function Tasks() {
 
   const updateNotificationSettings = async (enabled) => {
     const token = localStorage.getItem('token');
-    
+
     try {
       const response = await fetch(`${API_BASE_URL}/api/me`, {
         method: 'PUT',
@@ -199,7 +199,7 @@ function Tasks() {
         },
         body: JSON.stringify({ browser_notifications: enabled })
       });
-      
+
       if (response.ok) {
         setNotificationSettings(prev => ({ ...prev, enabled }));
         showNotification(
@@ -235,15 +235,15 @@ function Tasks() {
 
   const getFilteredTasks = () => {
     let filtered = [...tasks];
-    
+
     if (filters.status !== 'all') {
       filtered = filtered.filter(task => task.status === filters.status);
     }
-    
+
     if (filters.priority !== 'all') {
       filtered = filtered.filter(task => task.priority === filters.priority);
     }
-    
+
     if (filters.search.trim()) {
       const searchLower = filters.search.toLowerCase();
       filtered = filtered.filter(task =>
@@ -251,7 +251,7 @@ function Tasks() {
         (task.description && task.description.toLowerCase().includes(searchLower))
       );
     }
-    
+
     return filtered;
   };
 
@@ -298,27 +298,27 @@ function Tasks() {
             </div>
           </div>
           <nav className="nav-menu">
-    <button className="nav-item active" onClick={() => navigate('/dashboard')}>
-      <span className="nav-icon"><i className="fas fa-home"></i></span>
-      <span>Dashboard</span>
-    </button>
-    <button className="nav-item" onClick={() => navigate('/tasks')}>
-      <span className="nav-icon"><i className="fas fa-tasks"></i></span>
-      <span>Tasks</span>
-    </button>
-    <button className="nav-item" onClick={() => navigate('/settings')}>
-      <span className="nav-icon"><i className="fas fa-cog"></i></span>
-      <span>Settings</span>
-    </button>
-  </nav>
-         
+            <button className="nav-item active" onClick={() => navigate('/dashboard')}>
+              <span className="nav-icon"><i className="fas fa-home"></i></span>
+              <span>Dashboard</span>
+            </button>
+            <button className="nav-item" onClick={() => navigate('/tasks')}>
+              <span className="nav-icon"><i className="fas fa-tasks"></i></span>
+              <span>Tasks</span>
+            </button>
+            <button className="nav-item" onClick={() => navigate('/settings')}>
+              <span className="nav-icon"><i className="fas fa-cog"></i></span>
+              <span>Settings</span>
+            </button>
+          </nav>
+
           <div className="theme-toggle">
             <button className="nav-item" onClick={toggleTheme}>
               <span className="nav-icon">{theme === 'dark' ? '☀️' : '🌙'}</span>
               <span>{theme === 'dark' ? 'Light Mode' : 'Dark Mode'}</span>
             </button>
           </div>
-          
+
           <div className="logout">
             <button className="nav-item" onClick={handleLogout}>
               <span className="nav-icon">🚪</span>
@@ -328,7 +328,7 @@ function Tasks() {
         </aside>
 
         {/* Overlay */}
-        <div 
+        <div
           className={`overlay ${showSidebar ? 'active' : ''}`}
           onClick={() => setShowSidebar(false)}
         ></div>
@@ -340,7 +340,7 @@ function Tasks() {
               <h1 className="header-title">Tasks</h1>
               <p className="header-subtitle">Manage and organize your tasks efficiently</p>
             </div>
-            <button 
+            <button
               className={`hamburger ${showSidebar ? 'active' : ''}`}
               onClick={() => setShowSidebar(!showSidebar)}
             >
@@ -352,7 +352,7 @@ function Tasks() {
 
           <div className="tasks-content">
             <h2 className="section-title">Task Management</h2>
-            
+
             {/* Notification Settings */}
             <div className="notification-settings">
               <div className="settings-card">
@@ -362,8 +362,8 @@ function Tasks() {
                 <div className="settings-body">
                   <div className="setting-item">
                     <label className="toggle-switch">
-                      <input 
-                        type="checkbox" 
+                      <input
+                        type="checkbox"
                         checked={notificationSettings.enabled}
                         onChange={(e) => updateNotificationSettings(e.target.checked)}
                       />
@@ -376,11 +376,11 @@ function Tasks() {
                   </div>
                   <div className="permission-status">
                     <span className={`status-indicator ${notificationSettings.permission === 'granted' ? 'granted' : 'denied'}`}>
-                      {notificationSettings.permission === 'granted' 
-                        ? '✓ Notifications Enabled' 
-                        : notificationSettings.permission === 'denied' 
-                        ? '✗ Notifications Blocked' 
-                        : '? Permission Needed'}
+                      {notificationSettings.permission === 'granted'
+                        ? '✓ Notifications Enabled'
+                        : notificationSettings.permission === 'denied'
+                          ? '✗ Notifications Blocked'
+                          : '? Permission Needed'}
                     </span>
                   </div>
                 </div>
@@ -396,12 +396,12 @@ function Tasks() {
                 <div className="form-row">
                   <div className="form-group">
                     <label className="form-label">Task Title</label>
-                    <input 
-                      type="text" 
-                      className="form-input" 
+                    <input
+                      type="text"
+                      className="form-input"
                       name="title"
-                      placeholder="Enter task title" 
-                      required 
+                      placeholder="Enter task title"
+                      required
                     />
                   </div>
                   <div className="form-group">
@@ -416,9 +416,9 @@ function Tasks() {
                 <div className="form-row">
                   <div className="form-group">
                     <label className="form-label">Due Date</label>
-                    <input 
-                      type="date" 
-                      className="form-input" 
+                    <input
+                      type="date"
+                      className="form-input"
                       name="dueDate"
                       id="taskDueDate"
                       defaultValue={todayDate}
@@ -435,8 +435,8 @@ function Tasks() {
                 </div>
                 <div className="form-group full-width">
                   <label className="form-label">Description</label>
-                  <textarea 
-                    className="form-textarea" 
+                  <textarea
+                    className="form-textarea"
                     name="description"
                     placeholder="Enter task description..."
                   ></textarea>
@@ -451,7 +451,7 @@ function Tasks() {
             <div className="task-filters">
               <div className="filter-group">
                 <label style={{ fontWeight: 600, color: '#2c3e50' }}>Filter by:</label>
-                <select 
+                <select
                   className="filter-select"
                   value={filters.status}
                   onChange={(e) => setFilters({ ...filters, status: e.target.value })}
@@ -463,7 +463,7 @@ function Tasks() {
                 </select>
               </div>
               <div className="filter-group">
-                <select 
+                <select
                   className="filter-select"
                   value={filters.priority}
                   onChange={(e) => setFilters({ ...filters, priority: e.target.value })}
@@ -475,8 +475,8 @@ function Tasks() {
                 </select>
               </div>
               <div className="filter-group">
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   className="search-input"
                   placeholder="Search tasks..."
                   value={filters.search}
@@ -502,15 +502,15 @@ function Tasks() {
                   filteredTasks.map(task => {
                     const isOverdue = isTaskOverdue(task);
                     const isDueSoon = isTaskDueSoon(task);
-                    
+
                     return (
-                      <div 
+                      <div
                         key={task.id}
                         className={`task-item ${isOverdue ? 'overdue' : ''} ${isDueSoon ? 'due-soon' : ''}`}
                         data-task-id={task.id}
                       >
                         <div className="task-header">
-                          <div 
+                          <div
                             className={`task-checkbox ${task.status === 'completed' ? 'checked' : ''}`}
                             onClick={() => toggleTaskStatus(task.id)}
                           ></div>
@@ -531,7 +531,7 @@ function Tasks() {
                             </div>
                           </div>
                           <div className="task-actions">
-                            <button 
+                            <button
                               className="task-btn delete-btn"
                               onClick={() => deleteTask(task.id)}
                             >
@@ -552,7 +552,7 @@ function Tasks() {
               </div>
             </div>
           </div>
-          
+
           {/* Footer */}
           <footer className="footer">
             <div className="footer-bottom">
